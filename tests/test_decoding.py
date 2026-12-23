@@ -21,6 +21,7 @@ from akagrep.decoding import printable, readings
         ("one#012two", "one\ntwo"),
         ("#x1B[32mok", "ok"),
         ("Tm5h&#43;&#x2B;", "Tm5h++"),
+        ("DE89&nbsp;3704", "DE89\u00a03704"),
         ("?id=3Dabc", "?id=abc"),
         ("ip=C2=A010.1.2.3 =1B[32mok", "ip\u00a010.1.2.3 ok"),
         ("bei:=A010=2E1=2E2=2E3", "bei:\ufffd10.1.2.3"),

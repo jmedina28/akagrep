@@ -15,6 +15,7 @@ ESCAPE = re.compile(
     r"|#(?P<rsyslog>0[0-3][0-7])"
     r"|&#(?P<html>[0-9]{1,6});"
     r"|&#[xX](?P<xml>[0-9A-Fa-f]{1,5});"
+    r"|&(?P<space>nbsp);"
     r"|\^(?P<caret>[A-Z])"  # ^I and ^M in the output of cat -v
     r"|\\(?P<letter>[abeEfnrtv/:=.+ -])"
 )
@@ -30,7 +31,7 @@ UTF8_IN_UTF16 = re.compile(r"[\u2000-\u7eff]{4}")
 
 # A quick look, because most lines have nothing to decode.
 NEEDS_DECODING = re.compile(
-    r"[%\\\0\x1b]|&#|#[0x]|=(?:1B|2[BE]|3[AD]|A0|[C-F][0-9A-F]=)|\^[A-Z\[]"
+    r"[%\\\0\x1b]|&#|&nbsp;|#[0x]|=(?:1B|2[BE]|3[AD]|A0|[C-F][0-9A-F]=)|\^[A-Z\[]"
     r"|ESC\[|\[(?:[0-9;]{1,40}m|[mK](?![a-z]))|[\u2000-\u7eff]{4}"
 )
 
@@ -63,6 +64,8 @@ def _unescape(escape: re.Match[str]) -> str:
     text = escape[name]
     if name == "caret":
         return chr(ord(text) - 64)
+    if name == "space":
+        return "\u00a0"
     if name == "letter":
         others = "\n" if text.isalpha() else text
         return {"e": "\x1b", "E": "\x1b", "t": "\t"}.get(text, others)

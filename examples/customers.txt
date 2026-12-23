@@ -1,0 +1,2 @@
+# Addresses that must not appear in the logs we share
+10.1.2.3

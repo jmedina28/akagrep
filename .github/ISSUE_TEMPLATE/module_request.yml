@@ -1,0 +1,43 @@
+name: New notation
+description: A way to write a value that akagrep does not know yet
+title: "Notation: "
+labels: [notation]
+body:
+  - type: input
+    id: value
+    attributes:
+      label: Which value is it?
+      placeholder: The IPv4 address 10.1.2.3
+    validations:
+      required: true
+  - type: textarea
+    id: strings
+    attributes:
+      label: How is it written?
+      description: >-
+        One line per form, as it appears in a log or a file. Replace real addresses, names and IDs
+        with invented ones.
+      placeholder: "query: 3.2.1.10.in-addr.arpa IN PTR"
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: origin
+    attributes:
+      label: Where does it appear, and where is it specified?
+      placeholder: DNS server logs. RFC 1035, section 3.5.
+    validations:
+      required: true
+  - type: textarea
+    id: lookalikes
+    attributes:
+      label: Which strings look similar, and should they match?
+      placeholder: 2.1.10.in-addr.arpa is a whole network and should not match 10.1.2.3.
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I want to write this notation

@@ -71,7 +71,7 @@ are the parts of `NOTATION`:
 | `kind` | The type of value. [`kinds.py`](src/akagrep/kinds.py) has the shared ones. |
 | `parse(string)` | Yields every value that the string can stand for, each with a label for users. It yields nothing or raises `ValueError` if the string is something else. |
 | `render(value)` | Yields the strings to look for, in uppercase or lowercase. |
-| `pattern` | A regular expression that finds them, instead of `render`. It has to be in lowercase. |
+| `pattern` | A regular expression that finds them, instead of `render`. It looks for lowercase letters. |
 | `examples` | A value as a user would type it, and strings in your notation that stand for it. |
 
 `render` and `pattern` only say where to look. Every string they find goes through `parse`, and it
@@ -82,13 +82,11 @@ akagrep converts lines and queries to lowercase first, and it undoes escapes suc
 colors and UTF-16. It skips a match that touches another letter or digit, except after `0x`. It also
 skips a whole number that goes on after a dot, such as `167838211.5`. Any other character can stand
 next to a match, including `:` and `-`. If that makes a difference, your pattern has to say so. This
-one finds six bytes, but not a part of eight bytes:
+one finds `12:34:56`, but no part of `12:34:56:78`:
 
 ```python
-r"(?<!\b[0-9a-f]{2}:)[0-9a-f]{2}(?::[0-9a-f]{2}){5}(?!:[0-9a-f]{2}\b)"
+r"(?<!\d:)\d\d:\d\d:\d\d(?!:\d)"
 ```
-
-The `\b` is there because `mac:` and `:eduroam` also have hex digits next to the colon.
 
 If the kind of your value is not in `kinds.py` or in another notation, define it in your file:
 
@@ -97,6 +95,8 @@ from akagrep.notation import Kind, Notation
 
 SID = Kind[str]("sid")
 ```
+
+Give it a function `same` if one value can stand for others, like the short name of a git commit.
 
 [`notation.py`](src/akagrep/notation.py) describes everything in detail. It also has two options
 that few notations need: `case_matters` for forms like base64, and `reads_queries` for strings that

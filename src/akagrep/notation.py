@@ -33,11 +33,12 @@ class Notation[V: Hashable]:
                    `akagrep notations` shows the strings of the first value.
     render         Yields the strings to look for, if you can list them all.
     pattern        A regular expression for the strings to look at, if there are too many to list
-                   or if it matters what stands next to them. It has to be in lowercase.
+                   or if it matters what stands next to them. It looks for lowercase letters.
     case_matters   Set it to True if uppercase letters change the value, as in base64. Then
                    `parse` gets the string as it is written. `pattern` stays in lowercase.
     reads_queries  Set it to False if nobody who types such a string asks for this value. A UUIDv7
-                   contains a time, but a search for that UUID is not a search for the time.
+                   contains a time, but a search for that UUID is not a search for the time. The
+                   kind then needs another notation that reads its values.
 
     A notation has either `render` or `pattern`. Both only say where to look. Everything they
     find goes through `parse`, which decides.

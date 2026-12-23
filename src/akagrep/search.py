@@ -10,9 +10,10 @@ from typing import Any
 from akagrep.decoding import readings
 from akagrep.notation import Kind, Notation
 
-# A value does not start after a letter or a digit. The exceptions are the prefix of a hex number
-# and the second half of a Japanese character that could not be decoded.
-VALUE_CAN_START = re.compile(r"(?:\A|[^0-9a-z]|(?:\A|[^0-9a-z])0x|\\x|\ufffd[a-z])\Z")
+# A value does not start after a letter or a digit. The exceptions are the prefix of a hex number,
+# which some events of Windows have twice, and the second half of a Japanese character that could
+# not be decoded.
+VALUE_CAN_START = re.compile(r"(?:\A|[^0-9a-z]|(?:\A|[^0-9a-z])(?:0x){1,2}|\\x|\ufffd[a-z])\Z")
 
 
 @dataclass(frozen=True)
@@ -137,7 +138,7 @@ def find_values(pattern: re.Pattern[str], line: str) -> Iterator[tuple[int, int]
 
 
 def _stands_alone(line: str, start: int, end: int) -> bool:
-    if not VALUE_CAN_START.search(line[max(0, start - 3) : start]):
+    if not VALUE_CAN_START.search(line[max(0, start - 5) : start]):
         return False
     number = line[start:end]
     dots = number.count(".")
@@ -148,10 +149,12 @@ def _stands_alone(line: str, start: int, end: int) -> bool:
         # A longer row of numbers is something else. But the 1 of app1 and the 7 of 7z are names.
         in_row = re.search(r"(?<![0-9a-z])\d+\.\Z", before) or re.match(r"\.\d+(?![0-9a-z])", after)
         return not in_row
-    # The digits of 3.14 are not a value. But 3.0 is 3, app.3.14.log is a name, and so is the
-    # 1234567890.1767225605 of a cookie. A date can follow too, as in 3.2026-01-01.log.
-    is_fraction = re.search(r"(?<![0-9a-z.])\d{1,8}\.\Z", before) and not re.match(r"\.\d", after)
-    fraction = r"\.(?!0+(?!\d))\d+(?![0-9a-z]|\.\d|-\d\d-)"
+    # The digits of 3.14 are not a value. But 3.0 is 3, and names have numbers and dots too, such as
+    # app.3.14.log, 3.14.log, 3.2026-01-01.log, v1.2.4-0.20260101000005 or a cookie with
+    # 1234567890.1767225605.
+    whole = r"(?<![0-9a-z.])(?<![0-9a-z]-)\d{1,8}\.\Z"
+    is_fraction = re.search(whole, before) and not re.match(r"\.[0-9a-z]", after)
+    fraction = r"\.(?!0+(?!\d))\d+(?![0-9a-z]|\.[0-9a-z]|-\d\d-)"
     has_fraction = not before.endswith(".") and re.match(fraction, after)
     return not (is_fraction or has_fraction)
 

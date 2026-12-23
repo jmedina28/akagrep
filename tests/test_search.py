@@ -81,15 +81,25 @@ def test_values_inside_longer_words_are_ignored(line):
         "app.3.167838211.log",
         "app-3.167838211.2.log",
         "backup-167838211.1.2.tar",
+        "backup-167838211.5.log",
+        "v1.2.4-0.167838211-daa7c04131f5",
     ],
 )
 def test_values_between_the_dots_of_a_name_are_found(line):
     assert len(mentions("10.1.2.3", line)) == 1
 
 
-@pytest.mark.parametrize("line", ["0.167838211", "167838211.5", "-3.167838211,", "167838211.05 s"])
+@pytest.mark.parametrize(
+    "line",
+    ["0.167838211", "167838211.5", "-3.167838211,", "167838211.05 s", "x=-0.167838211. Next"],
+)
 def test_digits_of_a_number_with_a_fraction_are_ignored(line):
     assert mentions("10.1.2.3", line) == []
+
+
+def test_the_prefix_of_a_hex_number_can_stand_twice():
+    assert mentions("10.1.2.3", "start time: 0x0x0A010203") == ["ipv4 hex"]
+    assert mentions("10.1.2.3", "start time: 0x0x0x0A010203") == []
 
 
 def test_a_line_can_mention_a_value_in_several_notations():

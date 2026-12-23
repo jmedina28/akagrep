@@ -18,7 +18,9 @@ def parse(string: str) -> Iterator[tuple[IPv4Address, str]]:
 NOTATION = Notation(
     kind=IPV4,
     parse=parse,
-    # The name 10.1.2.3.in-addr.arpa has its numbers in reverse and belongs to 3.2.1.10.
-    pattern=r"\d{1,3}(?:\.\d{1,3}){3}(?:\.\d{1,20})?(?!\.in-addr\.arpa)",
+    # In 10.1.2.3.in-addr.arpa and in queries for blocklists of mail servers, the numbers are in
+    # reverse. Such a name belongs to 3.2.1.10.
+    pattern=r"\d{1,3}(?:\.\d{1,3}){3}(?:\.\d{1,20})?"
+    r"(?!\.in-addr\.arpa|\.zen\.spamhaus\.org|\.bl\.spamcop\.net)",
     examples={"10.1.2.3": ["10.1.2.3", "10.1.2.3.443"]},
 )

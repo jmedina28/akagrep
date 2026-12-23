@@ -1,0 +1,66 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "akagrep"
+version = "0.1.0.dev0"
+description = "Search files for an IP address, a time, a UUID or a digest in many notations"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "J. Medina" }]
+requires-python = ">=3.12"
+keywords = ["grep", "logs", "forensics", "incident-response", "redaction"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: System :: Logging",
+    "Topic :: Text Processing",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/jmedina28/akagrep"
+Issues = "https://github.com/jmedina28/akagrep/issues"
+
+[dependency-groups]
+dev = ["mypy>=2.5", "poethepoet>=0.49", "pytest>=9.2", "ruff>=0.17"]
+
+[tool.poe.tasks]
+check = { sequence = ["lint", "test"], ignore_fail = "return_non_zero", help = "Run the linter, the type check and the tests" }
+fix = { sequence = [
+    { cmd = "ruff check --fix-only" },
+    { cmd = "ruff format" },
+], help = "Fix simple problems and format the code" }
+lint = { sequence = [
+    { cmd = "ruff format --check" },
+    { cmd = "ruff check" },
+    { cmd = "mypy" },
+], ignore_fail = "return_non_zero", help = "Check the format, the style and the types" }
+test = { cmd = "pytest", help = "Run the tests" }
+
+[tool.pytest]
+addopts = ["-q", "--strict-markers", "--import-mode=importlib"]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+faulthandler_timeout = "60"
+faulthandler_exit_on_timeout = true
+
+[tool.mypy]
+strict = true
+files = ["src"]
+python_version = "3.12"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["scratch"]
+
+[tool.ruff.lint]
+select = ["B", "C4", "E", "F", "I", "PERF", "PIE", "PT", "PTH", "RET", "RUF", "SIM", "UP", "W"]

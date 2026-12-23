@@ -16,7 +16,8 @@ from akagrep.search import Query, Searcher, read_query
 
 NOTATIONS = load_notations()
 
-# The usual form of a value. Nobody may read it differently, and other kinds must not read it.
+# The usual form of a value. Nobody may read it differently, and other kinds must not read it. Some
+# of these kinds have no notation yet.
 USUAL = [
     ("ipv4", "10.1.2.3", IPv4Address("10.1.2.3")),
     ("ipv6", "2001:db8::1", IPv6Address("2001:db8::1")),
@@ -25,11 +26,17 @@ USUAL = [
     ("time", "2026-01-01", Instant.at(1_767_225_600, seconds=86_400)),
     ("digest", "5e" * 32, b"\x5e" * 32),
     ("mac", "00:1a:2b:3c:4d:5e", bytes.fromhex("001a2b3c4d5e")),
+    ("mail", "anna@example.org", "anna@example.org"),
+    ("iban", "DE89370400440532013000", "de89370400440532013000"),
+    ("phone", "+44 20 7946 0958", ("44", "20", "7946", "0958")),
+    ("domain", "m\u00fcnchen.example", "m\u00fcnchen.example"),
+    ("sid", "S-1-5-21-2354834273-1534127952-500", "S-1-5-21-2354834273-1534127952-500"),
 ]
 # Unusual values. No notation may fail on them.
 UNUSUAL = {
     "ipv4": [IPv4Address("0.0.0.0"), IPv4Address("255.255.255.255"), IPv4Address("127.0.0.1")],
     "ipv6": [IPv6Address("::"), IPv6Address("::ffff:10.1.2.3"), IPv6Address(2**128 - 1)],
+    "mac": [bytes(6), b"\xff" * 6, bytes.fromhex("0a0b0c0d0e0f")],
     "uuid": [UUID(int=0), UUID(int=2**128 - 1)],
     "digest": [bytes(16), bytes(20), bytes(32), bytes(range(64))],
     "time": [
@@ -93,8 +100,9 @@ def test_other_values_are_not_found(notation):
         results[value].append(all(searcher.search(f"x {string} y") for string in strings))
     for value, found in results.items():
         # A kind with its own `same` can ignore a part, such as the end of a long git ID.
-        limit = 0.9 * len(found) if notation.kind.same else 0
-        assert sum(found) <= limit, f"the examples of {value} also match other values"
+        share = sum(found) / len(found)
+        passes = share < 0.9 if notation.kind.same else share == 0
+        assert passes, f"the examples of {value} also match other values"
 
 
 def test_what_a_query_accepts_is_also_found(notation):

@@ -3,12 +3,13 @@ import re
 
 import pytest
 
+from akagrep.kinds import IPV4
 from akagrep.notation import Kind, Notation
 from akagrep.notations import load_notations
 from akagrep.search import Hit, Query, Searcher, any_of, compile_value, find_values, read_query
 
 ALL = load_notations()
-NOTATIONS = [ALL[name] for name in ("ipv4_dotted", "time_iso")]
+NOTATIONS = [ALL[name] for name in ("ipv4_dotted", "ipv4_numbers", "time_epoch", "time_iso")]
 WORD = Kind[str]("word")
 
 
@@ -64,6 +65,51 @@ def test_values_are_found_next_to_escapes_colors_and_other_scripts(line):
 @pytest.mark.parametrize("line", ["", "x10.1.2.3", "10.1.2.3x", "10.1.2.33", "3.10.1.2.3"])
 def test_values_inside_longer_words_are_ignored(line):
     assert mentions("10.1.2.3", line) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "app1.10.1.2.3.nip.io",
+        "backup-10.1.2.3.7z",
+        "app.167838211.1.log",
+        "app1.167838211.log",
+        "backup-167838211.7z",
+        "app-167838211.2026-01-01.log",
+        "total 167838211.00",
+        "id=1234567890.167838211",
+        "app.3.167838211.log",
+        "app-3.167838211.2.log",
+        "backup-167838211.1.2.tar",
+    ],
+)
+def test_values_between_the_dots_of_a_name_are_found(line):
+    assert len(mentions("10.1.2.3", line)) == 1
+
+
+@pytest.mark.parametrize("line", ["0.167838211", "167838211.5", "-3.167838211,", "167838211.05 s"])
+def test_digits_of_a_number_with_a_fraction_are_ignored(line):
+    assert mentions("10.1.2.3", line) == []
+
+
+def test_a_line_can_mention_a_value_in_several_notations():
+    line = "10.1.2.3 167838211 0302010A 10.1.2.3"
+    assert sorted(mentions("10.1.2.3", line)) == [
+        "ipv4 decimal number",
+        "ipv4 dotted decimal",
+        "ipv4 little-endian hex",
+    ]
+
+
+def test_a_query_can_have_any_notation():
+    assert mentions("0x0a010203", "10.1.2.3") == ["ipv4 dotted decimal"]
+    assert mentions("1767225605", "2026-01-01T00:00:05Z") == ["time ISO 8601"]
+
+
+def test_a_query_with_several_meanings_searches_for_all():
+    queries = read_query("1767225605", NOTATIONS)
+    assert {query.kind.name for query in queries} == {"time", "ipv4"}
+    assert [query.kind for query in read_query("1767225605", NOTATIONS, kind="ipv4")] == [IPV4]
 
 
 def test_a_query_that_nobody_can_read_is_an_error():

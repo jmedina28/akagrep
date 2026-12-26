@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "akagrep"
 version = "0.1.0.dev0"
-description = "Search files for an IP address, a time, a UUID or a digest in many notations"
+description = "Find an IP address, a date or an ID in your files, however it is written"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
